@@ -1,53 +1,76 @@
-/* LYT Store: constants + sample data. Everything here is DEMO data; edit it from the admin dashboard. */
-(function () {
-  'use strict';
-  const MS = (window.MS = window.MS || {});
+/* Constants + sample data. Everything here is DEMO data; edit it from the admin dashboard. */
+import { hashPw } from './util.js';
 
-  MS.BRANDS = ['iPhone', 'Samsung', 'Xiaomi', 'OPPO'];
-  MS.STATUSES = ['Processing', 'Shipping', 'Delivered'];
-  MS.FREE_DELIVERY_OVER = 300;
-  MS.LOW_STOCK = 5;
-  MS.DELIVERY = {
-    standard: { label: 'Standard delivery', note: '2–3 days · free over $300', fee: 3 },
-    express: { label: 'Express (Phnom Penh)', note: 'Same day · order before 3 PM', fee: 6 },
-    pickup: { label: 'Store pickup', note: 'Ready in 2 hours · free', fee: 0 }
-  };
-  MS.deliveryFee = (method, subtotal) => {
-    if (method === 'pickup') return 0;
-    if (method === 'express') return 6;
-    return subtotal >= MS.FREE_DELIVERY_OVER ? 0 : 3;
-  };
-  MS.PAYMENTS = {
-    aba: { label: 'ABA Pay', note: 'Pay with the ABA Mobile app' },
-    khqr: { label: 'KHQR', note: 'Scan with any Bakong-enabled bank app' },
-    cod: { label: 'Cash on Delivery', note: 'Pay when your phone arrives' },
-    bank: { label: 'Bank Transfer', note: 'Transfer, then send us the receipt' }
-  };
-  MS.PROVINCES = ['Phnom Penh', 'Kandal', 'Siem Reap', 'Battambang', 'Sihanoukville', 'Kampong Cham', 'Kampot', 'Takeo', 'Other'];
-  MS.STORE = { name: 'LYT Store', address: 'Street 271, Phnom Penh, Cambodia', city: 'Phnom Penh, Cambodia', phoneLink: '+85512345678', phone: '+855 12 345 678', email: 'hello@lytstore.com', hours: 'Every day · 8:00 – 20:00', telegram: '@lytstore_kh' };
+export const BRANDS = ['iPhone', 'Samsung', 'Xiaomi', 'OPPO', 'Apple'];
+export const STATUSES = ['Processing', 'Shipping', 'Delivered'];
+export const FREE_DELIVERY_OVER = 300;
+export const LOW_STOCK = 5;
+export const DELIVERY = {
+  standard: { label: 'Standard delivery', note: '2–3 days · free over $300', fee: 3 },
+  express: { label: 'Express (Phnom Penh)', note: 'Same day · order before 3 PM', fee: 6 },
+  pickup: { label: 'Store pickup', note: 'Ready in 2 hours · free', fee: 0 }
+};
+export const deliveryFee = (method, subtotal) => {
+  if (method === 'pickup') return 0;
+  if (method === 'express') return 6;
+  return subtotal >= FREE_DELIVERY_OVER ? 0 : 3;
+};
+export const deliveryLabel = (m) => (DELIVERY[m] || DELIVERY.standard).label;
 
-  function rng(seed) {
-    return function () {
-      seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
-      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  const C = (name, hex) => ({ name, hex });
-  const S = (label, add) => ({ label, add });
-  const pad = (n, l) => String(n).padStart(l, '0');
-  MS.orderCode = (id, ts) => { const d = new Date(ts); return 'MS-' + d.getFullYear() + pad(d.getMonth() + 1, 2) + pad(d.getDate(), 2) + '-' + pad(id, 4); };
+export const PAYMENTS = {
+  telegram: { label: 'Contact via Telegram', note: 'Message @lytstore on Telegram to confirm and pay' }
+};
+export const paymentLabel = (m) => (PAYMENTS[m] || PAYMENTS.telegram).label;
 
-  MS.seed = function () {
-    const now = Date.now(), day = 86400000;
-    const categories = [
-      { id: 1, category_name: 'Flagship' }, { id: 2, category_name: 'Mid-range' },
-      { id: 3, category_name: 'Budget' }, { id: 4, category_name: 'Foldable' }
-    ];
-    let pid = 0;
-    const P = (o) => Object.assign({ id: ++pid, type: 'phone', condition: null, oldPrice: null, featured: false, isNew: false, image: null, created: now - (40 - pid) * day }, o);
-    const products = [
+export const PROVINCES = ['Phnom Penh', 'Kandal', 'Siem Reap', 'Battambang', 'Sihanoukville', 'Kampong Cham', 'Kampot', 'Takeo', 'Other'];
+export const STORE = {
+  name: 'LYT Store', address: 'Street 271, Phnom Penh, Cambodia', city: 'Phnom Penh, Cambodia',
+  phoneLink: '+85512345678', phone: '+855 12 345 678', email: 'hello@lytstore.com',
+  hours: 'Every day · 8:00 – 20:00', telegram: '@lytstore', telegramUrl: 'https://t.me/lytstore'
+};
+
+export const TYPES = ['phone', 'watch', 'airpod', 'airtag', 'accessory'];
+export const TYPE_LABEL = { phone: 'Phones', watch: 'Watches', airpod: 'AirPods', airtag: 'AirTags', accessory: 'Accessories' };
+export const TYPE_ONE = { phone: 'phone', watch: 'watch', airpod: 'AirPods', airtag: 'AirTag', accessory: 'accessory' };
+export const TYPE_ICON = { phone: 'phone', watch: 'clock', airpod: 'headset', airtag: 'tag', accessory: 'zap' };
+
+/** What ships in the box, by product type. */
+export const IN_THE_BOX = {
+  phone: ['USB-C cable', 'SIM ejector tool', 'Quick start guide & warranty card'],
+  watch: ['Magnetic charging cable', 'Band (size as selected)', 'Quick start guide & warranty card'],
+  airpod: ['Charging case', 'USB-C cable', 'Quick start guide & warranty card'],
+  airtag: ['Quick start guide'],
+  accessory: ['Warranty card']
+};
+
+const pad = (n, l) => String(n).padStart(l, '0');
+export const orderCode = (id, ts) => {
+  const d = new Date(ts);
+  return 'LYT-' + d.getFullYear() + pad(d.getMonth() + 1, 2) + pad(d.getDate(), 2) + '-' + pad(id, 4);
+};
+
+function rng(seed) {
+  return function () {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const C = (name, hex) => ({ name, hex });
+const S = (label, add) => ({ label, add });
+
+export const DATA_VERSION = 3;
+
+export function seed() {
+  const now = Date.now(), day = 86400000;
+  const categories = [
+    { id: 1, category_name: 'Flagship' }, { id: 2, category_name: 'Mid-range' },
+    { id: 3, category_name: 'Budget' }, { id: 4, category_name: 'Foldable' }
+  ];
+  let pid = 0;
+  const P = (o) => Object.assign({ id: ++pid, type: 'phone', condition: null, oldPrice: null, featured: false, isNew: false, hidden: false, image: null, created: now - (40 - pid) * day }, o);
+  const products = [
       P({ name: 'iPhone 16 Pro Max', brand: 'iPhone', category_id: 1, price: 1199, stock: 14, featured: true, isNew: true,
         storages: [S('256GB', 0), S('512GB', 200), S('1TB', 400)],
         colors: [C('Black Titanium', '#2b2b2e'), C('White Titanium', '#e8e5de'), C('Natural Titanium', '#b9ad9c'), C('Desert Titanium', '#c6a78c')],
@@ -191,50 +214,48 @@
         storages: [S('Standard', 0)], colors: [C('White', '#f2f2f4')],
         specs: { Connector: 'Lightning to USB', Length: '1 m' },
         desc: 'Genuine Lightning cable for older iPhones, iPads and AirPods.' })
-    ];
+  ];
 
-    /* ---------- users (demo accounts: admin123 / demo123) ---------- */
-    const users = [
-      { id: 1, name: 'Store Admin', email: 'admin@lytstore.com', phone: '+855 12 345 678', password: MS.hashPw('admin123'), role: 'admin', created: now - 60 * day },
-      { id: 2, name: 'Sokha Chan', email: 'sokha@example.com', phone: '012 345 678', password: MS.hashPw('demo123'), role: 'customer', created: now - 40 * day },
-      { id: 3, name: 'Dara Kim', email: 'dara@example.com', phone: '096 222 3344', password: MS.hashPw('demo123'), role: 'customer', created: now - 30 * day },
-      { id: 4, name: 'Vanna Sok', email: 'vanna@example.com', phone: '077 889 900', password: MS.hashPw('demo123'), role: 'customer', created: now - 22 * day }
-    ];
+  /* ---------- users (demo accounts: admin123 / demo123) ---------- */
+  const users = [
+    { id: 1, name: 'Store Admin', email: 'admin@lytstore.com', phone: '+855 12 345 678', password: hashPw('admin123'), role: 'admin', created: now - 60 * day },
+    { id: 2, name: 'Sokha Chan', email: 'sokha@example.com', phone: '012 345 678', password: hashPw('demo123'), role: 'customer', created: now - 40 * day },
+    { id: 3, name: 'Dara Kim', email: 'dara@example.com', phone: '096 222 3344', password: hashPw('demo123'), role: 'customer', created: now - 30 * day },
+    { id: 4, name: 'Vanna Sok', email: 'vanna@example.com', phone: '077 889 900', password: hashPw('demo123'), role: 'customer', created: now - 22 * day }
+  ];
 
-    /* ---------- sample past orders so the dashboard has something to show ---------- */
-    const rand = rng(2026);
-    const streets = ['Street 63, Sangkat Boeng Keng Kang', 'Street 271, Sangkat Tuol Tumpung', 'Street 310, Sangkat Beoung Raing', 'Norodom Blvd, Sangkat Chey Chumneah'];
-    const methods = ['aba', 'khqr', 'cod', 'bank', 'aba', 'cod'];
-    const drafts = [];
-    for (let i = 0; i < 18; i++) {
-      const created = now - Math.floor(rand() * 19) * day - Math.floor(rand() * 10) * 3600000;
-      const uid = 2 + Math.floor(rand() * 3);
-      const n = rand() > 0.72 ? 2 : 1;
-      const items = [];
-      for (let k = 0; k < n; k++) {
-        const p = products[Math.floor(rand() * products.length)];
-        if (!p.stock || items.find((x) => x.p === p)) continue;
-        const st = p.storages[Math.floor(rand() * Math.min(2, p.storages.length))];
-        items.push({ p, st, col: p.colors[Math.floor(rand() * p.colors.length)] });
-      }
-      if (!items.length) { i--; continue; }
-      drafts.push({ created, uid, items, method: methods[i % methods.length], delivery: rand() > 0.7 ? 'express' : rand() > 0.85 ? 'pickup' : 'standard', ageDays: (now - created) / day });
+  /* ---------- sample past orders so the dashboard has something to show ---------- */
+  const rand = rng(2026);
+  const streets = ['Street 63, Sangkat Boeng Keng Kang', 'Street 271, Sangkat Tuol Tumpung', 'Street 310, Sangkat Beoung Raing', 'Norodom Blvd, Sangkat Chey Chumneah'];
+  const drafts = [];
+  for (let i = 0, guard = 0; i < 18 && guard < 200; i++, guard++) {
+    const created = now - Math.floor(rand() * 19) * day - Math.floor(rand() * 10) * 3600000;
+    const uid = 2 + Math.floor(rand() * 3);
+    const n = rand() > 0.72 ? 2 : 1;
+    const items = [];
+    for (let k = 0; k < n; k++) {
+      const p = products[Math.floor(rand() * products.length)];
+      if (!p.stock || items.find((x) => x.p === p)) continue;
+      const st = p.storages[Math.floor(rand() * Math.min(2, p.storages.length))];
+      items.push({ p, st, col: p.colors[Math.floor(rand() * p.colors.length)] });
     }
-    drafts.sort((a, b) => a.created - b.created);
-    const orders = [], order_items = [], payments = [], deliveries = [];
-    drafts.forEach((d, idx) => {
-      const id = idx + 1, user = users.find((u) => u.id === d.uid);
-      const subtotal = d.items.reduce((s, x) => s + x.p.price + x.st.add, 0);
-      const fee = MS.deliveryFee(d.delivery, subtotal);
-      let status = d.ageDays > 9 ? 'Delivered' : d.ageDays > 4 ? (rand() > 0.35 ? 'Delivered' : 'Shipping') : d.ageDays > 1.5 ? 'Shipping' : 'Processing';
-      if (idx === 5) status = 'Cancelled';
-      const paid = status === 'Delivered' || (status === 'Shipping' && d.method !== 'cod');
-      orders.push({ id, code: MS.orderCode(id, d.created), user_id: user.id, customer: { name: user.name, phone: user.phone, email: user.email }, subtotal, delivery_fee: fee, delivery_method: d.delivery, total: subtotal + fee, status, created: d.created, note: '' });
-      d.items.forEach((x, k) => order_items.push({ id: order_items.length + 1, order_id: id, product_id: x.p.id, name: x.p.name, brand: x.p.brand, storage: x.st.label, color: x.col.name, color_hex: x.col.hex, quantity: 1, price: x.p.price + x.st.add }));
-      payments.push({ id, order_id: id, payment_method: d.method, status: status === 'Cancelled' ? 'Cancelled' : paid ? 'Paid' : d.method === 'cod' ? 'Pay on delivery' : 'Pending', amount: subtotal + fee, created: d.created });
-      deliveries.push({ id, order_id: id, address: { province: 'Phnom Penh', street: streets[idx % streets.length] }, delivery_status: status });
-    });
+    if (!items.length) { i--; continue; }
+    drafts.push({ created, uid, items, delivery: rand() > 0.7 ? 'express' : rand() > 0.85 ? 'pickup' : 'standard', ageDays: (now - created) / day });
+  }
+  drafts.sort((a, b) => a.created - b.created);
+  const orders = [], order_items = [], payments = [], deliveries = [];
+  drafts.forEach((d, idx) => {
+    const id = idx + 1, user = users.find((u) => u.id === d.uid);
+    const subtotal = d.items.reduce((s, x) => s + x.p.price + x.st.add, 0);
+    const fee = deliveryFee(d.delivery, subtotal);
+    let status = d.ageDays > 9 ? 'Delivered' : d.ageDays > 4 ? (rand() > 0.35 ? 'Delivered' : 'Shipping') : d.ageDays > 1.5 ? 'Shipping' : 'Processing';
+    if (idx === 5) status = 'Cancelled';
+    const paid = status === 'Delivered' || status === 'Shipping';
+    orders.push({ id, code: orderCode(id, d.created), user_id: user.id, customer: { name: user.name, phone: user.phone, email: user.email }, subtotal, delivery_fee: fee, delivery_method: d.delivery, total: subtotal + fee, status, created: d.created, note: '' });
+    d.items.forEach((x) => order_items.push({ id: order_items.length + 1, order_id: id, product_id: x.p.id, name: x.p.name, brand: x.p.brand, storage: x.st.label, color: x.col.name, color_hex: x.col.hex, quantity: 1, price: x.p.price + x.st.add }));
+    payments.push({ id, order_id: id, payment_method: 'telegram', status: status === 'Cancelled' ? 'Cancelled' : paid ? 'Paid' : 'Pending', amount: subtotal + fee, created: d.created });
+    deliveries.push({ id, order_id: id, address: { province: 'Phnom Penh', street: d.delivery === 'pickup' ? 'Store pickup' : streets[idx % streets.length] }, delivery_status: status });
+  });
 
-    return { meta: { version: 1 }, users, categories, products, carts: [], cart_items: [], orders, order_items, payments, deliveries, messages: [] };
-  };
-})();
+  return { meta: { version: DATA_VERSION }, users, categories, products, carts: [], cart_items: [], orders, order_items, payments, deliveries, messages: [] };
+}

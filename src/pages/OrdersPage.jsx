@@ -14,9 +14,9 @@ export default function OrdersPage() {
 
   useEffect(() => { document.title = 'My orders · LYT Store'; }, []);
 
-  if (!user) return <Navigate to="/login?next=/orders" replace />;
+  const list = user ? Orders.forUser(user.id) : Orders.forGuest();
 
-  const list = Orders.forUser(user.id);
+  if (!user && !list.length) return <Navigate to="/login?next=/orders" replace />;
 
   const cancelOrder = (id) => {
     confirm(

@@ -19,7 +19,7 @@ export const todayISO = () => {
 /** Cambodian numbers: 0xx xxx xxx (8–10 digits) or +855 xx xxx xxx. */
 export function validPhone(v) {
   const d = String(v || '').replace(/\D/g, '');
-  return (d.startsWith('0') && d.length >= 9 && d.length <= 10) || (d.startsWith('855') && d.length >= 11 && d.length <= 12);
+  return (d.startsWith('0') && d.length >= 8 && d.length <= 10) || (d.startsWith('855') && d.length >= 10 && d.length <= 12);
 }
 export const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || '').trim());
 

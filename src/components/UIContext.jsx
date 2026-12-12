@@ -1,5 +1,5 @@
 /* Global UI state: theme, cart drawer, toasts, and confirm/custom modals. */
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import Icon from './Icon.jsx';
 import { setStorageErrorHandler } from '../lib/db.js';
 
@@ -26,14 +26,11 @@ export function UIProvider({ children }) {
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    const next = theme === 'light' ? 'dark' : 'light';
-    const apply = () => setThemeState(next);
-    if (document.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.startViewTransition(apply);
-    } else {
-      apply();
-    }
-  }, [theme]);
+    setThemeState((prev) => (prev === 'light' ? 'dark' : 'light'));
+  }, []);
+
+  const openCart = useCallback(() => setCartOpen(true), []);
+  const closeCart = useCallback(() => setCartOpen(false), []);
 
   const toast = useCallback((msg, type = 'ok') => {
     const id = ++toastSeq;
@@ -86,8 +83,13 @@ export function UIProvider({ children }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const value = useMemo(
+    () => ({ theme, toggleTheme, cartOpen, openCart, closeCart, toast, openModal, closeModal, confirm }),
+    [theme, toggleTheme, cartOpen, openCart, closeCart, toast, openModal, closeModal, confirm]
+  );
+
   return (
-    <UICtx.Provider value={{ theme, toggleTheme, cartOpen, openCart: () => setCartOpen(true), closeCart: () => setCartOpen(false), toast, openModal, closeModal, confirm }}>
+    <UICtx.Provider value={value}>
       {children}
 
       <div className={`modal-root ${modal ? 'open' : ''}`}>

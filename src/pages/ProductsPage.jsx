@@ -141,7 +141,14 @@ export default function ProductsPage() {
       </div>
 
       <div className="shop-grid">
+        {filtersOpen && <div className="filter-scrim" onClick={() => setFiltersOpen(false)} />}
         <aside className={`filters glass ${filtersOpen ? 'open' : ''}`}>
+          <div className="filter-head">
+            <b>Filters</b>
+            <button type="button" className="icon-btn sm" onClick={() => setFiltersOpen(false)} aria-label="Close filters">
+              <Icon name="x" />
+            </button>
+          </div>
           <div className="f-group">
             <label className="f-title" htmlFor="fq">Search</label>
             <input id="fq" className="input" type="search" value={q} onChange={(e) => updateParams({ q: e.target.value })} placeholder="Name or brand" />

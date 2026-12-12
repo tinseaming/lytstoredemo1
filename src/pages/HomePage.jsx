@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { STORE, TYPES, TYPE_ICON, TYPE_LABEL } from '../lib/data.js';
-import { useDB, visibleProducts } from '../lib/db.js';
+import { brands, useDB, visibleProducts } from '../lib/db.js';
 import { PhoneArt, ProductImage } from '../components/Art.jsx';
 import Icon from '../components/Icon.jsx';
 import Pager, { PAGE_SIZE } from '../components/Pager.jsx';
@@ -13,18 +13,54 @@ const SLIDES = [
   { tag: 'Repair service', title: 'Screen, battery & more', text: 'Apple and Samsung repairs with a quick turnaround.', cta: 'Book a repair', to: '/service', cls: 's3' }
 ];
 
-export default function HomePage() {
-  useDB();
-  const [params] = useSearchParams();
+const HeroBanner = memo(function HeroBanner({ cableProd }) {
   const [slide, setSlide] = useState(0);
-
-  useEffect(() => {
-    document.title = 'LYT Store · Phones, watches & accessories in Cambodia';
-  }, []);
 
   useEffect(() => {
     const t = setInterval(() => setSlide((i) => (i + 1) % SLIDES.length), 5200);
     return () => clearInterval(t);
+  }, []);
+
+  function slideVisual(i) {
+    if (i === 0) return <PhoneArt brand="iPhone" color="#2a2a2c" view="front" title="iPhone 16 Pro" />;
+    if (i === 1 && cableProd) return <ProductImage product={cableProd} color={(cableProd.colors[0] || {}).hex} />;
+    return <span className="slide-ic"><Icon name="refresh" /></span>;
+  }
+
+  return (
+    <div className="banner" aria-roledescription="carousel">
+      {SLIDES.map((s, i) => (
+        <div key={s.cls} className={`slide ${s.cls} ${i === slide ? 'on' : ''}`}>
+          <div className="slide-copy">
+            <span className="pill"><i className="dot" /> {s.tag}</span>
+            <h1>{s.title}</h1>
+            <p>{s.text}</p>
+            <Link className="btn btn-light btn-lg" to={s.to}>{s.cta} <Icon name="arrow-right" /></Link>
+          </div>
+          <div className="slide-art">{slideVisual(i)}</div>
+        </div>
+      ))}
+      <div className="dots">
+        {SLIDES.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            className={`dot-b ${i === slide ? 'on' : ''}`}
+            onClick={() => setSlide(i)}
+            aria-label={`Slide ${i + 1}`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+});
+
+export default function HomePage() {
+  useDB();
+  const [params] = useSearchParams();
+
+  useEffect(() => {
+    document.title = 'LYT Store · Phones, watches & accessories in Cambodia';
   }, []);
 
   const ps = visibleProducts();
@@ -36,41 +72,13 @@ export default function HomePage() {
   const page = Math.min(pages, Math.max(1, parseInt(params.get('page'), 10) || 1));
   const pageItems = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const counts = (t) => ps.filter((p) => p.type === t).length;
+  const brandList = brands().slice(0, 4);
   const cableProd = ps.find((x) => x.name.startsWith('60W'));
-
-  function slideVisual(i) {
-    if (i === 0) return <PhoneArt brand="iPhone" color="#2a2a2c" view="front" title="iPhone 16 Pro" />;
-    if (i === 1 && cableProd) return <ProductImage product={cableProd} color={(cableProd.colors[0] || {}).hex} />;
-    return <span className="slide-ic"><Icon name="refresh" /></span>;
-  }
 
   return (
     <>
       <section className="container home-top">
-        <div className="banner" aria-roledescription="carousel">
-          {SLIDES.map((s, i) => (
-            <div key={s.cls} className={`slide ${s.cls} ${i === slide ? 'on' : ''}`}>
-              <div className="slide-copy">
-                <span className="pill"><i className="dot" /> {s.tag}</span>
-                <h1>{s.title}</h1>
-                <p>{s.text}</p>
-                <Link className="btn btn-light btn-lg" to={s.to}>{s.cta} <Icon name="arrow-right" /></Link>
-              </div>
-              <div className="slide-art">{slideVisual(i)}</div>
-            </div>
-          ))}
-          <div className="dots">
-            {SLIDES.map((_, i) => (
-              <button
-                key={i}
-                type="button"
-                className={`dot-b ${i === slide ? 'on' : ''}`}
-                onClick={() => setSlide(i)}
-                aria-label={`Slide ${i + 1}`}
-              />
-            ))}
-          </div>
-        </div>
+        <HeroBanner cableProd={cableProd} />
         <div className="trust-strip">
           <span><Icon name="shield" /> Genuine products</span>
           <span><Icon name="truck" /> Free delivery over $300</span>
@@ -98,7 +106,29 @@ export default function HomePage() {
 
       <section className="container section">
         <div className="sec-head">
-          <div><h2>Popular products</h2></div>
+          <div>
+            <span className="eyebrow">Official brands</span>
+            <h2>Shop by brand</h2>
+          </div>
+          <Link className="link-arrow" to="/products">All brands <Icon name="arrow-right" /></Link>
+        </div>
+        <div className="brand-row">
+          {brandList.map((b) => (
+            <Link key={b} className="brand-tile glass" to={`/products?brand=${encodeURIComponent(b)}`}>
+              <b>{b}</b>
+              <span>{ps.filter((p) => p.brand === b).length} products</span>
+              <Icon name="arrow-right" />
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="container section">
+        <div className="sec-head">
+          <div>
+            <span className="eyebrow">Best sellers</span>
+            <h2>Popular products</h2>
+          </div>
           <Link className="link-arrow" to="/products">View all <Icon name="arrow-right" /></Link>
         </div>
         <div className="p-grid">{popular.map((p) => <ProductCard key={p.id} product={p} />)}</div>
@@ -128,12 +158,38 @@ export default function HomePage() {
       <section className="container section" id="all">
         <div className="sec-head">
           <div>
+            <span className="eyebrow">Catalog</span>
             <h2>All products</h2>
             <span className="muted-sm">{sorted.length} items · page {page} of {pages}</span>
           </div>
         </div>
         <div className="p-grid">{pageItems.map((p) => <ProductCard key={p.id} product={p} />)}</div>
         <Pager total={sorted.length} page={page} buildUrl={(n) => (n > 1 ? `/?page=${n}` : '/')} />
+      </section>
+
+      <section className="container section">
+        <div className="bento">
+          <div className="bento-tile glass b-wide">
+            <span className="b-ic"><Icon name="truck" /></span>
+            <h3>Same-day delivery in Phnom Penh</h3>
+            <p className="muted">Order before 3 PM for express delivery in Phnom Penh, or 2–3 days nationwide across Cambodia. Free standard delivery on orders over $300.</p>
+          </div>
+          <div className="bento-tile glass">
+            <span className="b-ic"><Icon name="shield" /></span>
+            <h3>Official 1-year warranty</h3>
+            <p className="muted">100% authentic, factory-sealed devices with full local warranty support.</p>
+          </div>
+          <div className="bento-tile glass">
+            <span className="b-ic"><Icon name="telegram" /></span>
+            <h3>Fast Telegram checkout</h3>
+            <p className="muted">Confirm your order directly with our team at {STORE.telegram} in minutes.</p>
+          </div>
+          <div className="bento-tile glass b-wide">
+            <span className="b-ic"><Icon name="pin" /></span>
+            <h3>Visit our Phnom Penh showroom</h3>
+            <p className="muted">Try devices in person or pick up your online order in 2 hours at {STORE.address} ({STORE.hours}).</p>
+          </div>
+        </div>
       </section>
     </>
   );

@@ -1,5 +1,5 @@
 /* Shared product card, badges, and stock indicators. */
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LOW_STOCK } from '../lib/data.js';
 import { Cart, discount } from '../lib/db.js';
@@ -27,7 +27,7 @@ export function StockText({ product: p }) {
   return <span className="st-txt">{p.stock} in stock</span>;
 }
 
-export default function ProductCard({ product: p }) {
+const ProductCard = memo(function ProductCard({ product: p }) {
   const { toast } = useUI();
   const [pop, setPop] = useState(false);
   const col = p.colors[0] || { name: 'Default', hex: '#444' };
@@ -78,4 +78,6 @@ export default function ProductCard({ product: p }) {
       </div>
     </article>
   );
-}
+});
+
+export default ProductCard;

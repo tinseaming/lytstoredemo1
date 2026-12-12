@@ -7,6 +7,7 @@ import { hashPw } from './util.js';
 
 const KEY = 'lytstore_db_v1';
 const SESSION = 'lytstore_session';
+const GUEST_ORDERS = 'lytstore_guest_orders';
 const TABLES = ['users', 'categories', 'products', 'carts', 'cart_items', 'orders', 'order_items', 'payments', 'deliveries', 'messages'];
 
 const store = (() => {
@@ -66,7 +67,7 @@ export const DB = {
     catch (e) { onStorageError('Browser storage is full. Use smaller product images.'); }
     if (!silent) emit();
   },
-  reset() { this.data = seed(); store.removeItem(SESSION); this.save(); },
+  reset() { this.data = seed(); store.removeItem(SESSION); store.removeItem(GUEST_ORDERS); this.save(); },
   find(t, id) { return this.data[t].find((r) => r.id === id); },
   insert(t, row) { row.id = row.id == null ? this.nextId(t) : row.id; this.data[t].push(row); this.save(); return row; },
   update(t, id, patch) { const r = this.find(t, id); if (r) { Object.assign(r, patch); this.save(); } return r; },
@@ -181,8 +182,23 @@ export const Cart = {
 };
 
 /* ---------- orders ---------- */
+function readGuestOrders() {
+  try { const a = JSON.parse(store.getItem(GUEST_ORDERS)); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function recordGuestOrder(orderId) {
+  const list = readGuestOrders();
+  if (!list.includes(orderId)) { list.push(orderId); try { store.setItem(GUEST_ORDERS, JSON.stringify(list)); } catch (e) {} }
+}
+
 export const Orders = {
+  canView(order) {
+    if (!order) return false;
+    const u = Auth.user();
+    if (u && (u.role === 'admin' || order.user_id === u.id)) return true;
+    return order.user_id === 0 && readGuestOrders().includes(order.id);
+  },
   forUser(userId) { return DB.data.orders.filter((o) => o.user_id === userId).sort((a, b) => b.created - a.created); },
+  forGuest() { const ids = readGuestOrders(); return DB.data.orders.filter((o) => ids.includes(o.id)).sort((a, b) => b.created - a.created); },
   items(orderId) { return DB.data.order_items.filter((i) => i.order_id === orderId); },
   payment(orderId) {
     return DB.data.payments.find((p) => p.order_id === orderId) || { payment_method: 'telegram', status: 'Pending', amount: 0 };
@@ -193,7 +209,6 @@ export const Orders = {
   place({ customer, address, deliveryMethod, note }) {
     const user = Auth.user();
     const lines = Cart.lines();
-    if (!user) return { ok: false, error: 'Please sign in first.' };
     if (!lines.length) return { ok: false, error: 'Your cart is empty.' };
     const bad = lines.find((l) => l.product.hidden);
     if (bad) return { ok: false, error: `${bad.product.name} is no longer available. Please remove it from your cart.` };
@@ -205,7 +220,7 @@ export const Orders = {
     const fee = deliveryFee(deliveryMethod, subtotal);
     const created = Date.now();
     const id = DB.nextId('orders');
-    const order = { id, code: orderCode(id, created), user_id: user.id, customer, subtotal, delivery_fee: fee, delivery_method: deliveryMethod, total: subtotal + fee, status: 'Processing', created, note: note || '' };
+    const order = { id, code: orderCode(id, created), user_id: user ? user.id : 0, customer, subtotal, delivery_fee: fee, delivery_method: deliveryMethod, total: subtotal + fee, status: 'Processing', created, note: note || '' };
     DB.data.orders.push(order);
     lines.forEach((l) => {
       DB.data.order_items.push({ id: DB.nextId('order_items'), order_id: id, product_id: l.product.id, name: l.product.name, brand: l.product.brand, storage: l.item.storage, color: l.item.color, color_hex: l.color.hex, quantity: l.item.quantity, price: l.unit });
@@ -213,6 +228,7 @@ export const Orders = {
     });
     DB.data.payments.push({ id: DB.nextId('payments'), order_id: id, payment_method: 'telegram', status: 'Pending', amount: order.total, created });
     DB.data.deliveries.push({ id: DB.nextId('deliveries'), order_id: id, address, delivery_status: 'Processing' });
+    if (!user) recordGuestOrder(id);
     const c = Cart.row();
     DB.data.cart_items = DB.data.cart_items.filter((i) => i.cart_id !== c.id);
     DB.save();

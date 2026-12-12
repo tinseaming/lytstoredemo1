@@ -105,11 +105,11 @@ export default function AdminPage() {
     );
   };
 
-  const resetDemo = () => {
+  const resetStore = () => {
     confirm(
-      'Reset demo data?',
-      'All products, orders and accounts go back to the sample data. Your changes will be lost.',
-      () => { DB.reset(); toast('Demo data reset. Please sign in again.'); navigate('/login?next=/admin'); },
+      'Reset store data?',
+      'All products, orders and accounts will be restored to default settings. Your changes will be lost.',
+      () => { DB.reset(); toast('Store data reset. Please sign in again.'); navigate('/login?next=/admin'); },
       'Reset'
     );
   };
@@ -540,8 +540,8 @@ export default function AdminPage() {
           </Link>
         ))}
         <div className="an-foot">
-          <button type="button" className="btn btn-ghost btn-sm btn-block" onClick={resetDemo}>
-            <Icon name="refresh" /> Reset demo data
+          <button type="button" className="btn btn-ghost btn-sm btn-block" onClick={resetStore}>
+            <Icon name="refresh" /> Reset store data
           </button>
         </div>
       </aside>

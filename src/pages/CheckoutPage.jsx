@@ -22,6 +22,7 @@ export default function CheckoutPage() {
   const [street, setStreet] = useState('');
   const [note, setNote] = useState('');
   const [delivery, setDelivery] = useState('standard');
+  const [error, setError] = useState('');
 
   useEffect(() => { document.title = 'Checkout · LYT Store'; }, []);
 
@@ -45,40 +46,27 @@ export default function CheckoutPage() {
     );
   }
 
-  if (!user) {
-    return (
-      <section className="container narrow page-pad">
-        <div className="glass gate">
-          <div className="empty-ic"><Icon name="user" /></div>
-          <h2>Sign in to continue</h2>
-          <p className="muted">Create a free account or sign in to place your order and track your delivery.</p>
-          <div className="row-gap">
-            <Link className="btn btn-primary" to="/login?next=/checkout">Sign in</Link>
-            <Link className="btn btn-ghost" to="/register?next=/checkout">Create account</Link>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
   const sub = Cart.subtotal();
   const fee = deliveryFee(delivery, sub);
   const total = sub + fee;
 
+  const fail = (msg) => { setError(msg); toast(msg, 'error'); };
+
   const submit = (e) => {
     e.preventDefault();
+    setError('');
     const n = name.trim(), ph = phone.trim(), em = email.trim(), st = street.trim();
-    if (n.length < 2) return toast('Please enter your name.', 'error');
-    if (!validPhone(ph)) return toast('Please enter a valid Cambodian phone number (e.g. 012 345 678).', 'error');
-    if (!validEmail(em)) return toast('Please enter a valid email.', 'error');
-    if (delivery !== 'pickup' && st.length < 4) return toast('Please enter your delivery address.', 'error');
+    if (n.length < 2) return fail('Please enter your name.');
+    if (!validPhone(ph)) return fail('Please enter a valid Cambodian phone number (e.g. 012 345 678).');
+    if (em && !validEmail(em)) return fail('Please enter a valid email address.');
+    if (delivery !== 'pickup' && st.length < 4) return fail('Please enter your delivery address.');
     const res = Orders.place({
-      customer: { name: n, phone: ph, email: em },
+      customer: { name: n, phone: ph, email: em || '—' },
       address: { province: delivery === 'pickup' ? 'Phnom Penh' : province, street: delivery === 'pickup' ? 'Store pickup' : st },
       deliveryMethod: delivery,
       note: note.trim()
     });
-    if (!res.ok) return toast(res.error, 'error');
+    if (!res.ok) return fail(res.error);
     toast('Order placed. Contact us on Telegram to complete payment!');
     navigate(`/order/${res.order.id}?new=1`);
   };
@@ -88,8 +76,13 @@ export default function CheckoutPage() {
       <div className="page-head">
         <div>
           <span className="eyebrow">Checkout</span>
-          <h1 className="h-xl">Almost there</h1>
+          <h1 className="h-xl">Complete your order</h1>
         </div>
+        {!user && (
+          <Link className="btn btn-ghost btn-sm" to="/login?next=/checkout">
+            <Icon name="user" /> Have an account? Sign in
+          </Link>
+        )}
       </div>
 
       <form className="cart-grid" onSubmit={submit} noValidate>
@@ -106,8 +99,8 @@ export default function CheckoutPage() {
                 <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="012 345 678" required autoComplete="tel" />
               </label>
               <label className="field span-2">
-                <span>Email</span>
-                <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+                <span>Email (optional)</span>
+                <input className="input" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }} placeholder="name@example.com" autoComplete="email" />
               </label>
             </div>
           </div>
@@ -177,6 +170,7 @@ export default function CheckoutPage() {
           <div className="sum-row"><span>Subtotal</span><b>{money(sub)}</b></div>
           <div className="sum-row"><span>Delivery</span><b>{fee ? money(fee) : 'Free'}</b></div>
           <div className="sum-row total"><span>Total</span><b>{money(total)}</b></div>
+          {error && <div className="form-error" role="alert"><Icon name="alert" /><span>{error}</span></div>}
           <button className="btn btn-primary btn-lg btn-block" type="submit">
             Place order <Icon name="arrow-right" />
           </button>

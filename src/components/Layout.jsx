@@ -33,11 +33,11 @@ export default function Layout({ children }) {
   const { theme, toggleTheme, openCart, closeCart, toast } = useUI();
   const location = useLocation();
   const navigate = useNavigate();
-  const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
   const [searchQ, setSearchQ] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const headerRef = useRef(null);
   const userRef = useRef(null);
   const searchRef = useRef(null);
 
@@ -53,14 +53,18 @@ export default function Layout({ children }) {
   else if (path.startsWith('/admin')) activeNav = 'admin';
   else if (path === '/contact') activeNav = 'contact';
 
-  // Close menus & drawer on route change, scroll to top
+  // Close menus & drawer on page navigation, and scroll to top ONLY when pathname changes
+  const prevPath = useRef(location.pathname);
   useEffect(() => {
-    setMenuOpen(false);
-    setUserOpen(false);
-    setSearchOpen(false);
-    closeCart();
-    window.scrollTo(0, 0);
-  }, [location.pathname, location.search, closeCart]);
+    if (prevPath.current !== location.pathname) {
+      prevPath.current = location.pathname;
+      setMenuOpen(false);
+      setUserOpen(false);
+      setSearchOpen(false);
+      closeCart();
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [location.pathname, closeCart]);
 
   useEffect(() => {
     document.body.classList.toggle('menu-open', menuOpen);
@@ -68,9 +72,18 @@ export default function Layout({ children }) {
   }, [menuOpen]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      if (headerRef.current) headerRef.current.classList.toggle('scrolled', window.scrollY > 8);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
   }, []);
 
   useEffect(() => {
@@ -107,12 +120,13 @@ export default function Layout({ children }) {
     <>
       <div className="bg-grid" aria-hidden="true" />
 
-      <header className={`site-header ${scrolled ? 'scrolled' : ''}`}>
+      <header ref={headerRef} className="site-header">
         <div className="topbar">
           <div className="container tb-in">
             <a href={`tel:${STORE.phoneLink}`}><Icon name="phone" /> {STORE.phone}</a>
             <span className="tb-hide"><Icon name="clock" /> {STORE.hours}</span>
             <Link className="tb-hide" to="/contact"><Icon name="pin" /> {STORE.city}</Link>
+            <a className="tb-tg" href={STORE.telegramUrl} target="_blank" rel="noopener noreferrer"><Icon name="telegram" /> {STORE.telegram}</a>
           </div>
         </div>
         <div className="container nav">
@@ -241,8 +255,8 @@ export default function Layout({ children }) {
           </a>
         </div>
         <div className="container foot-bottom">
-          <span>© {new Date().getFullYear()} LYT Store. Demo project — products, prices and contact details are sample data.</span>
-          <span>Built with React · Vite</span>
+          <span>© {new Date().getFullYear()} {STORE.name}. All rights reserved. Genuine devices &amp; official warranty in Cambodia.</span>
+          <span>Phnom Penh, Cambodia · Open daily 8:00 – 20:00</span>
         </div>
       </footer>
 

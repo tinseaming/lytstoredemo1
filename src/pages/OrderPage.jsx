@@ -22,8 +22,10 @@ export default function OrderPage() {
     if (o) document.title = `${o.code} · LYT Store`;
   }, [o]);
 
-  if (!user) return <Navigate to={`/login?next=/order/${orderId}`} replace />;
-  if (!o || (o.user_id !== user.id && user.role !== 'admin')) return <NotFoundPage />;
+  if (!o) return <NotFoundPage />;
+  if (!Orders.canView(o)) {
+    return !user ? <Navigate to={`/login?next=/order/${orderId}`} replace /> : <NotFoundPage />;
+  }
 
   const items = Orders.items(orderId);
   const pay = Orders.payment(orderId);
@@ -34,7 +36,16 @@ export default function OrderPage() {
 
   const markPaid = () => {
     Orders.markPaid(o.id);
-    toast('Payment marked as received (demo).');
+    toast('Payment confirmation submitted. We will verify on Telegram shortly.');
+  };
+
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(o.code);
+      toast(`Copied ${o.code}`);
+    } catch (e) {
+      toast(`Order code: ${o.code}`);
+    }
   };
 
   return (
@@ -59,10 +70,13 @@ export default function OrderPage() {
           <h1 className="h-xl">{o.code}</h1>
         </div>
         <div className="head-tools">
+          <button type="button" className="btn btn-ghost" onClick={copyCode}>
+            <Icon name="tag" /> Copy code
+          </button>
           <button type="button" className="btn btn-ghost" onClick={() => window.print()}>
             <Icon name="printer" /> Print invoice
           </button>
-          <Link className="btn btn-ghost" to={user.role === 'admin' && o.user_id !== user.id ? '/admin/orders' : '/orders'}>
+          <Link className="btn btn-ghost" to={user && user.role === 'admin' && o.user_id !== user.id ? '/admin/orders' : '/orders'}>
             All orders
           </Link>
         </div>
@@ -85,7 +99,7 @@ export default function OrderPage() {
               <Icon name="telegram" /> Contact {STORE.telegram} on Telegram
             </a>
             <button type="button" className="btn btn-ghost" onClick={markPaid}>
-              <Icon name="check" /> I have paid (demo)
+              <Icon name="check" /> I&apos;ve sent payment
             </button>
           </div>
         </div>

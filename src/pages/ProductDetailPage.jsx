@@ -63,6 +63,14 @@ export default function ProductDetailPage() {
     navigate('/checkout');
   };
 
+  const directTelegramUrl = `${STORE.telegramUrl}?text=${encodeURIComponent(
+    `Hi ${STORE.name}! I'd like to order:\n` +
+    `Product: ${p.name}\n` +
+    `Option: ${st.label} · ${col.name}\n` +
+    `Qty: ${safeQty}\n` +
+    `Total: ${money(unitPrice * safeQty)}`
+  )}`;
+
   const incQty = () => {
     if (safeQty < p.stock) setQty(safeQty + 1);
     else toast(`Only ${p.stock} in stock.`, 'error');
@@ -165,11 +173,17 @@ export default function ProductDetailPage() {
             </button>
           </div>
 
+          {!out && (
+            <a className="btn btn-telegram btn-lg btn-block" href={directTelegramUrl} target="_blank" rel="noopener noreferrer">
+              <Icon name="telegram" /> Quick order on Telegram ({STORE.telegram})
+            </a>
+          )}
+
           <ul className="perks">
-            <li><Icon name="truck" /> Delivery in 2–3 days · same-day in Phnom Penh</li>
-            <li><Icon name="shield" /> Genuine, sealed and covered by warranty</li>
+            <li><Icon name="truck" /> Same-day delivery in Phnom Penh · 2–3 days nationwide</li>
+            <li><Icon name="shield" /> 100% genuine sealed box with official 1-year warranty</li>
             <li>
-              <Icon name="send" /> Confirm &amp; pay via{' '}
+              <Icon name="send" /> Pay &amp; confirm directly on{' '}
               <a className="link-arrow" href={STORE.telegramUrl} target="_blank" rel="noopener noreferrer">
                 Telegram ({STORE.telegram})
               </a>

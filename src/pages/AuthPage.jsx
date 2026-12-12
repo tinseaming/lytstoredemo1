@@ -87,13 +87,6 @@ export default function AuthPage({ mode = 'login' }) {
             {reg ? 'Sign in' : 'Create an account'}
           </Link>
         </p>
-        {!reg && (
-          <div className="demo-box">
-            <b>Demo accounts</b>
-            <span>Admin: admin@lytstore.com · admin123</span>
-            <span>Customer: sokha@example.com · demo123</span>
-          </div>
-        )}
       </div>
     </section>
   );

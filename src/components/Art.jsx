@@ -1,5 +1,5 @@
 /* Procedural product illustrations (no photos needed), as React components. */
-import { useId, useRef } from 'react';
+import { memo, useEffect, useId, useRef } from 'react';
 
 const clamp = (n) => Math.max(0, Math.min(255, n));
 const toRgb = (h) => {
@@ -69,7 +69,7 @@ function CameraBlock({ brand, color }) {
   );
 }
 
-export function PhoneArt({ brand = 'iPhone', color = '#2a2a2c', view = 'front', title = '' }) {
+export const PhoneArt = memo(function PhoneArt({ brand = 'iPhone', color = '#2a2a2c', view = 'front', title = '' }) {
   const id = useSvgId();
   const hi = shade(color, 0.28), lo = shade(color, -0.3);
   const w = WALL[brand] || WALL.iPhone;
@@ -110,7 +110,7 @@ export function PhoneArt({ brand = 'iPhone', color = '#2a2a2c', view = 'front', 
       )}
     </svg>
   );
-}
+});
 
 /** Flat body shape used to give the 3D phone some thickness. */
 function Silhouette({ color }) {
@@ -118,7 +118,7 @@ function Silhouette({ color }) {
 }
 
 /** Watches, AirPods, AirTags and accessories. */
-export function ProductArt({ product: p, color }) {
+export const ProductArt = memo(function ProductArt({ product: p, color }) {
   const id = useSvgId();
   const c = color || '#e9e9ee';
   const hi = shade(c, 0.35), lo = shade(c, -0.25);
@@ -170,29 +170,48 @@ export function ProductArt({ product: p, color }) {
       {body}
     </svg>
   );
-}
+});
 
 /** Photo if uploaded, otherwise the right illustration for the product type. */
-export function ProductImage({ product: p, color, view }) {
+export const ProductImage = memo(function ProductImage({ product: p, color, view }) {
   const hex = color || (p.colors[0] || {}).hex;
-  if (p.image) return <img className="p-photo" src={p.image} alt={p.name} loading="lazy" />;
+  if (p.image) return <img className="p-photo" src={p.image} alt={p.name} loading="lazy" decoding="async" />;
   if (p.type && p.type !== 'phone') return <ProductArt product={p} color={hex} />;
   return <PhoneArt brand={p.brand} color={hex} view={view || 'front'} title={p.name} />;
-}
+});
 
-/** Layered phone that tilts with the pointer and flips to show the back. */
-export function Phone3D({ product: p, color, flip, still }) {
+/** Layered phone that tilts with the pointer at display refresh rate (120Hz rAF). */
+export const Phone3D = memo(function Phone3D({ product: p, color, flip, still }) {
   const ref = useRef(null);
+  const rectRef = useRef(null);
+  const rafRef = useRef(0);
+
+  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
+
+  const enter = (e) => {
+    if (e.pointerType === 'touch' || !ref.current) return;
+    rectRef.current = ref.current.getBoundingClientRect();
+  };
   const move = (e) => {
     if (e.pointerType === 'touch' || !ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-    ref.current.style.setProperty('--ry', (x * 26).toFixed(1) + 'deg');
-    ref.current.style.setProperty('--rx', (-y * 18).toFixed(1) + 'deg');
+    const cx = e.clientX, cy = e.clientY;
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(() => {
+      if (!ref.current) return;
+      const r = rectRef.current || ref.current.getBoundingClientRect();
+      const x = (cx - r.left) / r.width - 0.5, y = (cy - r.top) / r.height - 0.5;
+      ref.current.style.setProperty('--ry', (x * 26).toFixed(1) + 'deg');
+      ref.current.style.setProperty('--rx', (-y * 18).toFixed(1) + 'deg');
+      rafRef.current = 0;
+    });
   };
-  const leave = () => { if (ref.current) { ref.current.style.setProperty('--ry', '0deg'); ref.current.style.setProperty('--rx', '0deg'); } };
+  const leave = () => {
+    rectRef.current = null;
+    if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }
+    if (ref.current) { ref.current.style.setProperty('--ry', '0deg'); ref.current.style.setProperty('--rx', '0deg'); }
+  };
   return (
-    <div ref={ref} className={`phone3d ${flip ? 'is-back' : ''} ${still ? 'still' : ''}`} onPointerMove={move} onPointerLeave={leave}>
+    <div ref={ref} className={`phone3d ${flip ? 'is-back' : ''} ${still ? 'still' : ''}`} onPointerEnter={enter} onPointerMove={move} onPointerLeave={leave}>
       <div className="phone3d-inner">
         <div className="ph-face ph-front"><PhoneArt brand={p.brand} color={color} view="front" title={p.name} /></div>
         {Array.from({ length: 10 }, (_, i) => (
@@ -202,4 +221,4 @@ export function Phone3D({ product: p, color, flip, still }) {
       </div>
     </div>
   );
-}
+});
